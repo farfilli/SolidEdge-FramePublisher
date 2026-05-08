@@ -118,7 +118,7 @@ Partial Class fFramePublisher
         Me.TV_Frames.BorderStyle = System.Windows.Forms.BorderStyle.None
         Me.TV_Frames.Dock = System.Windows.Forms.DockStyle.Fill
         Me.TV_Frames.FullRowSelect = True
-        Me.TV_Frames.ImageIndex = 0
+        Me.TV_Frames.ImageKey = "unchecked"
         Me.TV_Frames.ImageList = Me.ImageList1
         Me.TV_Frames.Location = New System.Drawing.Point(0, 31)
         Me.TV_Frames.Name = "TV_Frames"
@@ -159,7 +159,7 @@ Partial Class fFramePublisher
         TreeNode14.SelectedImageKey = "product"
         TreeNode14.Text = "Componenti struttura"
         Me.TV_Frames.Nodes.AddRange(New System.Windows.Forms.TreeNode() {TreeNode14})
-        Me.TV_Frames.SelectedImageIndex = 0
+        Me.TV_Frames.SelectedImageKey = "unchecked"
         Me.TV_Frames.Size = New System.Drawing.Size(284, 298)
         Me.TV_Frames.TabIndex = 2
         '
