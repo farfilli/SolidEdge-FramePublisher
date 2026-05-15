@@ -184,7 +184,7 @@ Partial Class fFramePublisher
         Me.MaximizeBox = False
         Me.MinimizeBox = False
         Me.Name = "fFramePublisher"
-        Me.Text = "Frame publisher for Solid Edge v.0.1"
+        Me.Text = "Frame publisher for Solid Edge v.0.2"
         Me.TopMost = True
         Me.ToolStrip1.ResumeLayout(False)
         Me.ToolStrip1.PerformLayout()

@@ -13,7 +13,10 @@ Public Class fFramePublisher
     Dim ListOfStructuralFrame As List(Of _StructuralFrame)
     Dim PublishedFrame As _PublishedFrame
 
-    Private Sub ToolStripButton1_Click(sender As Object, e As EventArgs) Handles BT_Create.Click
+    Dim GetFramesSupported As Boolean = False
+
+
+    Private Sub BT_Create_Click(sender As Object, e As EventArgs) Handles BT_Create.Click
 
         ConnectToSolidEdge()
 
@@ -22,17 +25,9 @@ Public Class fFramePublisher
         If SaveFileDialog1.ShowDialog() = DialogResult.OK Then
             ListOfStructuralFrame = PopulateListOfFrames()
             PublishedFrame = New _PublishedFrame(SaveFileDialog1.FileName, objAsm, ListOfStructuralFrame)
-            'PublishedFrame = New _PublishedFrame("C:\Users\stazione41\Documents\Frame Publisher\Test1.asm", objAsm, ListOfStructuralFrame)
         Else
             Exit Sub
         End If
-
-        'SaveFileDialog1.Filter = "Assembly Documents (*.asm)|*.asm"
-        'If SaveFileDialog1.ShowDialog() = DialogResult.OK Then
-        '    CreatePublishedFrame(SaveFileDialog1.FileName)
-        'Else
-        '    Exit Sub
-        'End If
 
         DisconnectFromSolidEdge()
 
@@ -43,6 +38,13 @@ Public Class fFramePublisher
         objApp = GetObject(, "SolidEdge.Application")
         objAsm = objApp.ActiveDocument
 
+        Dim tmpVersion = objApp.Version.Split(".")(0)
+        If CInt(tmpVersion) >= 221 Then
+            GetFramesSupported = True
+        Else
+            GetFramesSupported = False
+        End If
+
     End Sub
 
     Private Sub DisconnectFromSolidEdge()
@@ -50,178 +52,7 @@ Public Class fFramePublisher
         objAsm = Nothing
     End Sub
 
-    ''###### OLD VERSION
-    'Private Sub CreatePublishedFrame(FileName As String)
-
-    '    Dim tmpPath As String = System.IO.Path.GetDirectoryName(FileName)
-    '    Dim tmpNames As New List(Of String)
-
-    '    ListOfStructuralFrame = New List(Of _StructuralFrame)
-
-    '    For Each tmpOcc As Occurrence In objAsm.Occurrences
-    '        If tmpOcc.IsStructuralFrameItem Then
-
-    '            Dim tmpFrame As StructuralFrame = objAsm.StructuralFrames.GetStructuralFrameByOccurrence(tmpOcc)
-    '            Dim StructuralFrameName As String = tmpFrame.Name
-
-
-    '            If Not ListOfStructuralFrame.Contains(ListOfStructuralFrame.Where(Function(x) x.Name = StructuralFrameName).FirstOrDefault) Then
-    '                Dim NewStructuralFrame As _StructuralFrame = New _StructuralFrame With {.Name = StructuralFrameName, .Occurrences = New List(Of Occurrence)}
-    '                ListOfStructuralFrame.Add(NewStructuralFrame)
-    '            End If
-
-
-    '            Dim tmpName = tmpPath & "\" & IO.Path.GetFileNameWithoutExtension(tmpOcc.OccurrenceFileName) & " - " & tmpOcc.OccurrenceID.ToString & ".par"
-
-    '            If Not IO.File.Exists(tmpName) Then
-
-    '                Try
-    '                    StatusLabel.Text = "Saving " & IO.Path.GetFileName(tmpName) & "..."
-    '                    objAsm.SaveModelAs(tmpOcc, tmpName)
-
-
-
-    '                    Using cf = RootStorage.Open(tmpName, IO.FileMode.Open, IO.FileAccess.ReadWrite, StorageModeFlags.None)
-    '                        Dim cs = cf.OpenStream("DocumentSummaryInformation")
-    '                        Dim co = New OpenMcdf.Ole.OlePropertiesContainer(cs)
-
-    '                        If Not IsNothing(co.UserDefinedProperties) Then
-
-    '                            Dim OLEProp As OpenMcdf.Ole.OleProperty = Nothing
-    '                            Dim UserProperties As OpenMcdf.Ole.OlePropertiesContainer = co.UserDefinedProperties
-    '                            Dim NewPropertyId As UInteger
-
-    '                            If UserProperties.PropertyNames.Keys.Count = 0 Then
-    '                                ' The first two PropertyIDs (0 and 1) are reserved.  (Saw a reference to this somewhere in the OpenMCDF source code.)
-    '                                NewPropertyId = 2
-    '                            Else
-    '                                ' Could possibly find an unused ID number.  Going with .Max() + 1 for now.
-    '                                NewPropertyId = CType(UserProperties.PropertyNames.Keys.Max() + 1, UInteger)
-    '                            End If
-
-    '                            OLEProp = UserProperties.AddUserDefinedProperty(OpenMcdf.Ole.VTPropertyType.VT_LPWSTR, "FrameGroup")
-    '                            OLEProp.Value = tmpFrame.Name
-    '                            OLEProp = UserProperties.AddUserDefinedProperty(OpenMcdf.Ole.VTPropertyType.VT_LPWSTR, "FrameLink")
-    '                            OLEProp.Value = objAsm.FullName
-
-    '                            co.Save(cs)
-
-    '                        End If
-    '                    End Using
-
-
-
-
-    '                    tmpNames.Add(tmpName)
-    '                Catch ex As Exception
-    '                    MessageBox.Show("An error occurred while saving " & tmpName & ": " & ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
-    '                End Try
-
-    '            Else
-    '                MessageBox.Show("File " & tmpName & " already exists. Please move or rename the file and try again.", "File Exists", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-    '            End If
-
-    '        End If
-    '    Next
-
-    '    Dim tmpPublishedAsm As SolidEdgeAssembly.AssemblyDocument = objApp.Documents.Add("SolidEdge.AssemblyDocument")
-    '    Dim tmpOccurrences As Occurrences = tmpPublishedAsm.Occurrences
-
-    '    objApp.DoIdle()
-
-    '    For Each item In tmpNames
-    '        StatusLabel.Text = "Adding " & IO.Path.GetFileName(item) & " to assembly..."
-    '        Dim tmpOccurrence As Occurrence = tmpOccurrences.AddByFilename(item)
-
-
-    '        Dim _PropSet As SolidEdgeFramework.Properties = tmpOccurrence.PartDocument.Properties.Item("Custom")
-    '        Dim tmpName = _PropSet.Item("FrameGroup").Value
-    '        Dim _tmp = ListOfStructuralFrame.FirstOrDefault(Function(x) x.Name = tmpName)
-    '        _tmp.Occurrences.Add(tmpOccurrence)
-
-    '    Next
-
-    '    For Each frame In ListOfStructuralFrame
-    '        Dim tmpGroup = tmpPublishedAsm.AssemblyGroups.Add(frame.Occurrences.Count, frame.Occurrences.ToArray())
-    '        tmpGroup.Name = frame.Name
-    '    Next
-
-
-    '    Dim tmpPropSet As SolidEdgeFramework.Properties = tmpPublishedAsm.Properties.Item("Custom")
-    '    tmpPropSet.Add("FrameLink", objAsm.FullName)
-
-    '    StatusLabel.Text = "Saving published frame assembly..."
-    '    tmpPublishedAsm.SaveAs(FileName)
-
-    '    StatusLabel.Text = "Published frame assembly created successfully."
-
-    'End Sub
-
-    'Private Sub UpdatePublishedFrame()
-
-
-    '    Dim tmpPath As String = System.IO.Path.GetDirectoryName(objAsm.FullName)
-    '    Dim tmpNames As List(Of String) = New List(Of String)
-
-    '    Dim tmpPropSet As SolidEdgeFramework.Properties = objAsm.Properties.Item("Custom")
-    '    Dim SourceAsm As String = ""
-
-    '    Try
-    '        SourceAsm = tmpPropSet.Item("FrameLink").Value
-    '    Catch ex As Exception
-    '        MessageBox.Show("The current assembly does not appear to be a published frame assembly. Please open a published frame assembly and try again.", "Invalid Assembly", MessageBoxButtons.OK, MessageBoxIcon.Error)
-    '        Exit Sub
-    '    End Try
-
-    '    If Not IO.File.Exists(SourceAsm) Then
-    '        MessageBox.Show("The source assembly file " & SourceAsm & " could not be found. Please ensure the file exists and try again.", "File Not Found", MessageBoxButtons.OK, MessageBoxIcon.Error)
-    '        Exit Sub
-    '    End If
-
-    '    Dim tmpPublishedAsm As SolidEdgeAssembly.AssemblyDocument = objAsm
-
-    '    StatusLabel.Text = "Opening source assembly " & IO.Path.GetFileName(SourceAsm) & "..."
-    '    objApp.Documents.Open(SourceAsm)
-    '    objAsm = objApp.ActiveDocument
-
-    '    For Each tmpOcc As Occurrence In objAsm.Occurrences
-    '        If tmpOcc.IsStructuralFrameItem Then
-
-    '            Dim tmpFrame As StructuralFrame = objAsm.StructuralFrames.GetStructuralFrameByOccurrence(tmpOcc)
-    '            Dim StructuralFrameName As String = tmpFrame.Name
-    '            Dim tmpName = tmpPath & "\" & tmpFrame.Name & " - " & IO.Path.GetFileNameWithoutExtension(tmpOcc.OccurrenceFileName) & " - " & tmpOcc.OccurrenceID.ToString & ".par"
-
-    '            If Not IO.File.Exists(tmpName) Then
-
-    '                Try
-    '                    StatusLabel.Text = "Saving " & IO.Path.GetFileName(tmpName) & "..."
-    '                    objAsm.SaveModelAs(tmpOcc, tmpName)
-    '                    tmpNames.Add(tmpName)
-    '                Catch ex As Exception
-    '                    MessageBox.Show("An error occurred while saving " & tmpName & ": " & ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
-    '                End Try
-
-    '            End If
-
-    '        End If
-    '    Next
-
-    '    objApp.Documents.Open(tmpPublishedAsm.FullName)
-    '    Dim tmpOccurrences As Occurrences = tmpPublishedAsm.Occurrences
-
-    '    objApp.DoIdle()
-
-    '    For Each item In tmpNames
-    '        StatusLabel.Text = "Adding " & IO.Path.GetFileName(item) & " to assembly..."
-    '        tmpOccurrences.AddByFilename(item)
-    '    Next
-
-    '    StatusLabel.Text = "Published frame assembly updated successfully."
-
-    'End Sub
-
-
-    Private Sub ToolStripButton2_Click(sender As Object, e As EventArgs) Handles BT_Update.Click
+    Private Sub BT_Update_Click(sender As Object, e As EventArgs) Handles BT_Update.Click
 
         ConnectToSolidEdge()
 
@@ -273,18 +104,27 @@ Public Class fFramePublisher
 
         Dim rootNode = TV_Frames.Nodes.Add("Structural Frames")
 
-        For Each tmpFrame As StructuralFrame In objAsm.StructuralFrames
-            Dim StructuralFrameName As String = tmpFrame.Name
-            If Not rootNode.Nodes.ContainsKey(StructuralFrameName) Then rootNode.Nodes.Add(StructuralFrameName, StructuralFrameName)
-        Next
+        If GetFramesSupported Then
+            For Each tmpFrame As StructuralFrame In objAsm.StructuralFrames
+                Dim StructuralFrameName As String = tmpFrame.Name
+                If Not rootNode.Nodes.ContainsKey(StructuralFrameName) Then rootNode.Nodes.Add(StructuralFrameName, StructuralFrameName)
+            Next
+        End If
 
         For Each tmpOcc As Occurrence In objAsm.Occurrences
 
             If tmpOcc.IsStructuralFrameItem Then
 
-                Dim tmpFrame As StructuralFrame = objAsm.StructuralFrames.GetStructuralFrameByOccurrence(tmpOcc)
-                Dim StructuralFrameName As String = tmpFrame.Name
-                rootNode.Nodes.Item(StructuralFrameName).Nodes.Add(tmpOcc.Name & " - " & tmpOcc.OccurrenceID.ToString)
+                Dim StructuralFrameName As String = "Structural Frames"
+                If GetFramesSupported Then
+                    Dim tmpFrame As StructuralFrame = objAsm.StructuralFrames.GetStructuralFrameByOccurrence(tmpOcc)
+                    StructuralFrameName = tmpFrame.Name
+                    rootNode.Nodes.Item(StructuralFrameName).Nodes.Add(tmpOcc.Name & " - " & tmpOcc.OccurrenceID.ToString)
+                Else
+                    rootNode.Nodes.Add(tmpOcc.Name & " - " & tmpOcc.OccurrenceID.ToString)
+                End If
+
+
 
             End If
         Next
@@ -295,7 +135,7 @@ Public Class fFramePublisher
 
     End Sub
 
-    Private Sub TreeView1_MouseDown(sender As Object, e As MouseEventArgs) Handles TV_Frames.MouseDown
+    Private Sub TV_Frames_MouseDown(sender As Object, e As MouseEventArgs) Handles TV_Frames.MouseDown
         Dim info As TreeViewHitTestInfo = TV_Frames.HitTest(e.X, e.Y)
 
         If info.Node Is Nothing Then Exit Sub
@@ -326,20 +166,23 @@ Public Class fFramePublisher
         For Each tmpOcc As Occurrence In objAsm.Occurrences
             If tmpOcc.IsStructuralFrameItem Then
 
-                Dim tmpFrame As StructuralFrame = objAsm.StructuralFrames.GetStructuralFrameByOccurrence(tmpOcc)
-                Dim StructuralFrameName As String = tmpFrame.Name
+                Dim StructuralFrameName As String = "Structural Frames"
+                If GetFramesSupported Then
+                    Dim tmpFrame As StructuralFrame = objAsm.StructuralFrames.GetStructuralFrameByOccurrence(tmpOcc)
+                    StructuralFrameName = tmpFrame.Name
+                End If
 
                 If Not _ListOfStructuralFrame.Contains(_ListOfStructuralFrame.FirstOrDefault(Function(x) x.Name = StructuralFrameName)) Then
-                    Dim NewStructuralFrame As _StructuralFrame = New _StructuralFrame With {.Name = StructuralFrameName, .Occurrences = New List(Of Occurrence)}
-                    NewStructuralFrame.Occurrences.Add(tmpOcc)
+                        Dim NewStructuralFrame As _StructuralFrame = New _StructuralFrame With {.Name = StructuralFrameName, .Occurrences = New List(Of Occurrence)}
+                        NewStructuralFrame.Occurrences.Add(tmpOcc)
 
-                    _ListOfStructuralFrame.Add(NewStructuralFrame)
-                Else
+                        _ListOfStructuralFrame.Add(NewStructuralFrame)
+                    Else
 
-                    _ListOfStructuralFrame.FirstOrDefault(Function(x) x.Name = StructuralFrameName).Occurrences.Add(tmpOcc)
+                        _ListOfStructuralFrame.FirstOrDefault(Function(x) x.Name = StructuralFrameName).Occurrences.Add(tmpOcc)
 
+                    End If
                 End If
-            End If
         Next
 
         If _ListOfStructuralFrame.Count = 0 Then
